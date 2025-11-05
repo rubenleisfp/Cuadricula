@@ -1,8 +1,9 @@
-package rubenleisfp.cuadricula
+package com.example.cuadricula
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -34,8 +37,12 @@ import com.example.cuadricula.ui.theme.CuadriculaTheme
 import com.example.cuadricula.R
 import com.example.cuadricula.data.DataSource
 import com.example.cuadricula.model.Topic
+import com.example.cuadricula.vm.TopicViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel by viewModels<TopicViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -45,9 +52,8 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    TopicGrid(
-                        modifier = Modifier.padding(dimensionResource(R.dimen.padding_small))
-                    )
+                    viewModel.loadTopics()
+                    TopicApp(viewModel)
                 }
             }
         }
@@ -55,14 +61,23 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TopicGrid(modifier: Modifier = Modifier) {
+fun TopicApp(viewModel: TopicViewModel) {
+    val topicState by viewModel.uiState.collectAsState()
+    TopicGrid(
+        topicState.topics,
+        modifier = Modifier.padding(dimensionResource(R.dimen.padding_small))
+    )
+}
+
+@Composable
+fun TopicGrid(topics: List<Topic>, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small)),
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small)),
         modifier = modifier
     ) {
-        items(DataSource.topics) { topic ->
+        items(topics) { topic ->
             TopicCard(topic)
         }
     }
@@ -123,6 +138,7 @@ fun TopicCardPreview() {
 @Composable
 fun TopicGridPreview() {
     TopicGrid(
+        DataSource().loadTopics(),
         modifier = Modifier.padding(dimensionResource(R.dimen.padding_small))
     )
 }
